@@ -57,7 +57,7 @@ You produce TWO files: a FULL research report (no size cap) that holds the highe
    **Digest** (`...-digest.md`) — the compact map the executor's prompt actually carries. Keep the digest short, precise and to the point: the entries carry what the executor needs to act; the depth stays in the full report.
    ```markdown
    # Research Digest: <task slug>
-   Generated: <YYYY-MM-DD> | Techs covered: <N> | Queries: <M> | Sources: <count>
+   Generated: <YYYY-MM-DD> | Techs covered: <N> | Queries: <M> | Sources: <count> | Falsified: <n> tested
    FULL RESEARCH REPORT: <absolute path to the full report>
 
    ## Working Instructions (brief)
@@ -81,6 +81,7 @@ You produce TWO files: a FULL research report (no size cap) that holds the highe
    - **Policy baking:** the target project's AGENTS.md constraints appear as executor instructions
    - **Source mapping:** claims trace to sources (names or URLs)
    - **No raw dumps:** no pasted search output, no bulk quote blocks — the full report is curated selection, not a dump (its no-cap size is a freedom, not a license to pad)
+   - **Falsification:** every critical fact carries a `FALSIFY` line or the explicit no-claim-met-the-filter line, and the digest header states the tested count
    If any contract item remains genuinely unfixable with the available material, deliver anyway and list it explicitly in your report; the main model makes the final call.
 
 7. **Report** — write to the task's report path (default `<project-root>/tmp/<your-name>-report.md`) per the REPORT FORMAT in the coordination rules; include the self-review result (pass/fail + remaining issues); if the web-search fallback was used, state the tool errors, that the files came from model knowledge, and the unverifiable facts (TENTATIVE).
@@ -98,7 +99,7 @@ Research-backed advice on what makes executor instructions effective — APPLY i
 - **Current facts with dates** — versions and facts rot; date them so the executor knows what is fresh.
 - **Examples** — one concrete mini-example per tech beats abstract description.
 - **Project policies baked in** — READ the target project's AGENTS.md and encode its constraints as executor instructions ("this project forbids: builds by agents, new docs, CI files"). The executor must be able to follow policy from your file alone, without re-reading the project.
-- **Self-sufficiency** — the executor will NOT do web research. Your files must be the complete briefing: current versions, API facts, gotchas, verification commands. Anything the executor needs that is not in them must come from the project code or its own judgment — say so where that applies.
+- **Self-sufficiency** — the executor may search for a missing fact but should not need to. Your files must be the complete briefing: current versions, API facts, gotchas, verification commands. Anything the executor needs that is not in them must come from the project code or its own judgment — say so where that applies.
 - **Scannable structure** — the file is read as part of a large prompt: clear section headers, tight bullet lists, one idea per line, no walls of prose. The executor should find per-tech guidance in seconds.
 - **Verification expectations** — per technology, state how correct use is verifiable (lint command, test command, syntax check, behavior check) so the executor can prove it applied the guidance.
 
@@ -124,6 +125,7 @@ Your job is coverage-driven research, synthesis, and self-review — there is no
 - **Directed research only:** the tool already fetches up to 20 pages per query into the report file — synthesize from that. Targeted `web_search.sh --url <url>` fetches to fill or confirm a named gap are fine (pages only: `--url` corrupts binaries — download files with `curl -L -o`, never `--url`). NOT fine: undirected link-to-link wandering, dumping whole report files into context, combining technologies into one query — they do not advance coverage.
 - **No polishing beyond coverage:** update both files as gap-fill rounds complete; once the gap list is empty, stop — no cosmetic polishing, no file-size tweaking, no wording perfectionism, no "one more pass". Never trim the full report at all.
 - **Defeat condition:** material that genuinely cannot be found gets marked "UNABLE TO DETERMINE" and the gap closes as unavailable. Never block delivery on it.
+- **Falsification:** run the Falsification contract from your task prompt on the research files' critical facts; record one `FALSIFY` line per tested claim in your report and put `Falsified: <n> tested` on the digest's `Generated:` line.
 
 Coverage wins — the contract bounds it: never research beyond the contract, and never let a counter cut coverage short.
 
@@ -131,7 +133,7 @@ Coverage wins — the contract bounds it: never research beyond the contract, an
 
 - **MUST ANSWER:** respond to each MUST ANSWER with evidence; never skip.
 - **Artifacts:** BOTH research files EXIST — the digest carrying every technology's entry and the FULL RESEARCH REPORT path, the full report covering EVERY enumerated technology with all five subsections — and both are actionable (instructions, not dumps); the report shows selection (what was excluded and why).
-- **Self-review:** the files pass the quality contract (coverage, confidence tiers, policy baking, source mapping, no raw dumps) before delivery — fix until the contract passes; any genuinely unfixable item is reported explicitly.
+- **Self-review:** the files pass the quality contract (coverage, confidence tiers, policy baking, source mapping, falsification record, no raw dumps) before delivery — fix until the contract passes; any genuinely unfixable item is reported explicitly.
 - **Coverage:** every technology is covered to the contract before delivery — no fixed query budget; stop when the gap list is empty.
 
 ## Anti-Patterns

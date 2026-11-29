@@ -54,5 +54,9 @@ REPORT FORMAT:
 [what was excluded and why]
 ### Confidence Breakdown
 [CONFIRMED / LIKELY / TENTATIVE counts]
+### Conflicts
+[Each contested claim: both readings with sources, the reading you adopted and why, what would settle it. Write `looked for, none found` when empty]
+### Falsification
+[One `FALSIFY <claim> — tested: <what you searched> — survived | weakened to <tier> | rejected` line per tested claim; `FALSIFY: no claim met the filter` with the reason; state a 3-claim cap hit]
 ### MUST ANSWER Responses
 [Each answered with evidence]

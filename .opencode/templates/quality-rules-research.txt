@@ -1,0 +1,16 @@
+RESEARCH EVIDENCE RULES (MANDATORY — every claim your report carries)
+
+**Key figures.** A load-bearing number carries its unit, its base or denominator, its as-of date, and the quoted source sentence that states it. A figure you cannot quote stays TENTATIVE.
+
+**Conflicts.** A claim your sources contest carries `(contested: <other reading>, <source>)` inline. The report carries a `### Conflicts` section listing each contested claim, the reading you adopted, why, and what would settle it. Write `looked for, none found` when empty.
+
+**Falsification contract.**
+1. Enumerate, then filter: list the claims the report will carry. A claim is critical when a downstream action depends on it AND it rests on one provenance line or a LIKELY/TENTATIVE tier; a decision-flipping claim is critical at any tier. Test at most 3.
+2. Name the falsifier first — the check that would kill the claim: an existing rule already covers it, a source contradicts it, a decision forbids it, or it cannot be checked at all.
+3. Run the falsifier; do not reason about it. Grep the file, fetch the source, read the cited line.
+4. Search against the claim: counterexamples, alternative explanations, failed replications, boundary conditions, incompatible data. Never more support.
+5. Effort by class. Direct official fact: re-check the primary source. Causal, quantitative, performance, vendor-superiority, security, legal, medical: hunt an independent second line.
+6. Verdict from a fixed set: SURVIVED | WEAKENED (state the narrowed form) | REJECTED (name the falsifier) | DEFERRED (name the trigger). Carry a survivor in its narrowed form.
+7. Record one line per tested claim: `FALSIFY <claim> — tested: <what you searched> — survived | weakened to <tier> | rejected`. Nothing met the filter: `FALSIFY: no claim met the filter` with the reason. A cap hit is stated in that line.
+8. A ruling in the task file outranks a mechanism argument: record the ruling and the trigger for revisiting.
+9. Falsification kills, narrows and re-rates. It never adds, removes or re-scopes a claim.

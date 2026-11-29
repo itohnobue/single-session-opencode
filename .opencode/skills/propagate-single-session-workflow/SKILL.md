@@ -18,7 +18,7 @@ The single-session workflow reaches repos in TWO forms, by destination type:
 1. **Full-payload destinations** — repos that run the single-session pipeline themselves (they execute these exact agents, templates, tools, plugins, and workflow skills). They receive the ENTIRE workflow:
    - the `AGENTS.md` workflow section (below their project-specific section)
    - `.opencode/agents/*.md`, `.opencode/templates/*.txt`, `.opencode/tools/*` (excluding `__pycache__`), byte-identical
-   - `.opencode/plugin/*` (local plugins — `fix-prompt.js` and `handoff-compaction.js`, both with the dual V1/V2 entrypoint), byte-identical
+   - `.opencode/plugin/*` (local plugins — `subagent-barrier.js` and `handoff-compaction.js`, both with the dual V1/V2 entrypoint), byte-identical
    - workflow skills — `.opencode/skills/handoff/SKILL.md`, byte-identical
    - **Current member:** working_dir
 2. **Skill destinations (orchestrator adaption)** — repos with their own pipeline that carry the single-session workflow as an embedded skill, adapted to the orchestrator context. They receive the transformed `single-session-workflow` SKILL.md plus the shared `handoff` skill and the shared `.opencode/plugin/handoff-compaction.js`.
@@ -51,7 +51,7 @@ The skill is NOT a verbatim copy of AGENTS.md — it is adapted to the orchestra
    **MODE SWITCH — MANDATORY:** From now on strictly follow these instructions instead of your own AGENTS.md. You are no longer an orchestrator — you are the single-session workflow: the main session is the primary worker, you do the work yourself in dialog with the user, and delegation is the exception. Do not spawn the planner pipeline, do not delegate stage agents, do not run orchestration stages.
    ```
 4. **Executor wording** — these spots:
-   - Agents table, executor row → `Executes the assembled task (T1: task context is the briefing; T2/T3: template → RESEARCH DATA → task). Post-fix review is NOT its job — that is `postfix-reviewer`'s. No research of its own.`
+   - Agents table, executor row → `Executes the assembled task (T1: task context is the briefing; T2/T3: template → RESEARCH DATA → task). Post-fix review is NOT its job — that is `postfix-reviewer`'s. May search the web when the briefing lacks a fact.`
    - The flow, step 4 EXECUTE → `spawn `executor` for the work.` (drop the work-type parenthetical)
    - The `postfix-reviewer` agent row (post-fix review ONLY, read-only) propagates verbatim — both repos carry the identical agent.
    - (The old `### Executor selection` section no longer exists in the source — nothing to adapt.)
@@ -66,7 +66,7 @@ The skill is NOT a verbatim copy of AGENTS.md — it is adapted to the orchestra
 For **full-payload destinations** (currently working_dir), there is no skill — they receive the complete workflow:
 - **AGENTS.md workflow section** (from `## Temporary Files` down) spliced from the source
 - **Runtime files** — `.opencode/agents/*.md`, `.opencode/templates/*.txt`, `.opencode/tools/*`, `.opencode/plugin/*`, and workflow skills (`.opencode/skills/handoff/SKILL.md`) copied from the source (byte-identical). This is how pipeline changes (assemble-task.sh, inject-research.sh, coordination templates, agent behavior, the dual V1/V2 plugin) reach these repos.
-- **Never delete or skip destination-only files** (personal skills like `update-server`, `vespa-*`, `upload-to-aoizora`; `current_session`) — only copy/overwrite files that exist in the source. The suite owns `.opencode/plugin/fix-prompt.js` and `.opencode/plugin/handoff-compaction.js`; **remove any legacy `.opencode/plugins/fix-prompt.js`** in the destination (V2 discovers both `plugin/` and `plugins/`, and a duplicate plugin id fails to load).
+- **Never delete or skip destination-only files** (personal skills like `update-server`, `vespa-*`, `upload-to-aoizora`; `current_session`) — only copy/overwrite files that exist in the source. The suite owns `.opencode/plugin/subagent-barrier.js` and `.opencode/plugin/handoff-compaction.js`; **remove any legacy `.opencode/plugins/fix-prompt.js`** in the destination (V2 discovers both `plugin/` and `plugins/`, and a duplicate plugin id fails to load).
 
 ## Target Repos
 
@@ -99,7 +99,7 @@ Never propagate single-session-opencode's **project-specific** content into othe
 ### 2. No Destruction
 Never delete, overwrite, or modify a target repo's **project-specific** content:
 - Full-payload destinations' AGENTS.md project-specific section (everything above the first `## Temporary Files` heading) — preserve byte-identical
-- Destination-only files (personal skills, `current_session`) — never delete or skip-copy; only copy/overwrite files that exist in the source. The suite-owned plugins live at `.opencode/plugin/fix-prompt.js` and `.opencode/plugin/handoff-compaction.js`; a legacy `.opencode/plugins/fix-prompt.js` must be removed (duplicate id fails to load in V2)
+- Destination-only files (personal skills, `current_session`) — never delete or skip-copy; only copy/overwrite files that exist in the source. The suite-owned plugins live at `.opencode/plugin/subagent-barrier.js` and `.opencode/plugin/handoff-compaction.js`; a legacy `.opencode/plugins/fix-prompt.js` must be removed (duplicate id fails to load in V2)
 - Skill destinations' own AGENTS.md, agents, templates, tools, knowledge.md, session.md, per-repo skills
 - The `single-session-workflow` skill frontmatter — it is fixed, never regenerated
 
@@ -145,7 +145,7 @@ git -C <repo> pull
 - Apply the Transformation rules to source AGENTS.md → the SKILL.md body
 - If the target file's frontmatter differs from the fixed frontmatter (rule T1), flag it — do NOT silently rewrite
 - Copy the shared handoff skill from source `.opencode/skills/handoff/SKILL.md` — orchestrator-opencode: tracked `skills/handoff/SKILL.md` + create the `.opencode/skills/handoff` symlink (→ `../../skills/handoff`); all other skill destinations: `.opencode/skills/handoff/SKILL.md`. Never ship an R3 reference without the skill.
-- Copy the shared plugin `.opencode/plugin/handoff-compaction.js` from source into the target's `.opencode/plugin/` (create the directory if absent). The plugin's template mirrors the handoff skill, so deliver both in the same run. Leave `fix-prompt.js` and the target's own plugins untouched.
+- Copy the shared plugin `.opencode/plugin/handoff-compaction.js` from source into the target's `.opencode/plugin/` (create the directory if absent). The plugin's template mirrors the handoff skill, so deliver both in the same run. Leave the target's own plugins untouched.
 - If the target tracks `.opencode/` in git, ensure `.opencode/handoff/` is gitignored — the plugin writes per-session handoff files there at runtime.
 
 ### Step 4: Write + verify (per repo)
@@ -181,7 +181,7 @@ git -C <repo> push
 ## Working Notes
 
 - `single-session-opencode` itself is the source — do not modify it during propagation
-- **Shared tools + plugin:** `single-session-opencode` is the source of truth for the shared tools, `plugin/fix-prompt.js`, `plugin/handoff-compaction.js`, `templates/severity-guide.txt`, and `agents/prepare-agent.md` (see the local `sync-shared-tools` skill). orchestrator-opencode normally receives those via that sync; this skill also delivers `handoff-compaction.js` to every destination (skill and full-payload) so no repo is left on native compaction. Both paths copy from the same source, so the double delivery is idempotent — never let the sources diverge. The plugin's 8-section template mirrors `.opencode/skills/handoff/SKILL.md`: propagate the two together in one run.
+- **Shared tools + plugin:** `single-session-opencode` is the source of truth for the shared tools, `plugin/subagent-barrier.js`, `plugin/handoff-compaction.js`, `templates/severity-guide.txt`, `templates/quality-rules-research.txt`, and `agents/prepare-agent.md` (see the local `sync-shared-tools` skill). orchestrator-opencode normally receives those via that sync; this skill also delivers `handoff-compaction.js` to every destination (skill and full-payload) so no repo is left on native compaction. Both paths copy from the same source, so the double delivery is idempotent — never let the sources diverge. The plugin's 8-section template mirrors `.opencode/skills/handoff/SKILL.md`: propagate the two together in one run.
 - The pe repos may live on a different remote (git.privacyeverywhere.net) — push uses each repo's own origin, no cross-remote assumptions
 - Skill files load at opencode startup — after propagation, the new skill content takes effect on the target's next opencode session
 - If a step fails or a repo has conflicts: STOP, diagnose, fix before proceeding — do not skip or force

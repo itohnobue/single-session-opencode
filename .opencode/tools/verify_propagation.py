@@ -30,9 +30,10 @@ SHARED_FILES = (
     "tools/browser_fetch.py",
     "tools/browser_fetch.sh",
     "tools/browser_fetch.bat",
-    "plugin/fix-prompt.js",
+    "plugin/subagent-barrier.js",
     "plugin/handoff-compaction.js",
     "templates/severity-guide.txt",
+    "templates/quality-rules-research.txt",
     "agents/prepare-agent.md",
 )
 

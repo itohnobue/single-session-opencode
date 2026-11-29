@@ -35,8 +35,8 @@
 # Task type → template selection:
 #   review:   coordination-review + severity-guide + quality-rules-review
 #   code:     coordination-code   +                  quality-rules-code
-#   research: coordination-review +                  quality-rules-review
-#   prepare:  coordination-prepare +                 quality-rules-review
+#   research: coordination-review + quality-rules-review + quality-rules-research
+#   prepare:  coordination-prepare + quality-rules-review + quality-rules-research
 #             (prepare serves the single-session-workflow skill; the orchestrator pipeline does not use this type)
 #
 # Output (stdout):
@@ -139,6 +139,7 @@ fi
 
 # ── Select templates based on task type ──
 INCLUDE_SEVERITY=false
+RESEARCH_RULES=""
 case "$TYPE" in
   review)
     COORDINATION="$TEMPLATES_DIR/coordination-review.txt"
@@ -149,6 +150,7 @@ case "$TYPE" in
   research)
     COORDINATION="$TEMPLATES_DIR/coordination-review.txt"
     QUALITY="$TEMPLATES_DIR/quality-rules-review.txt"
+    RESEARCH_RULES="$TEMPLATES_DIR/quality-rules-research.txt"
     SEVERITY=""
     ;;
   code)
@@ -159,6 +161,7 @@ case "$TYPE" in
   prepare)
     COORDINATION="$TEMPLATES_DIR/coordination-prepare.txt"
     QUALITY="$TEMPLATES_DIR/quality-rules-review.txt"
+    RESEARCH_RULES="$TEMPLATES_DIR/quality-rules-research.txt"
     SEVERITY=""
     ;;
   *)
@@ -172,6 +175,10 @@ for f in "$COORDINATION" "$QUALITY"; do
   [[ ! -f "$f" ]] && { echo "ERROR: Template not found: $f" >&2; exit 1; }
   [[ ! -s "$f" ]] && { echo "ERROR: Template is empty: $f" >&2; exit 1; }
 done
+if [[ -n "$RESEARCH_RULES" ]]; then
+  [[ ! -f "$RESEARCH_RULES" ]] && { echo "ERROR: Template not found: $RESEARCH_RULES" >&2; exit 1; }
+  [[ ! -s "$RESEARCH_RULES" ]] && { echo "ERROR: Template is empty: $RESEARCH_RULES" >&2; exit 1; }
+fi
 if [[ "$INCLUDE_SEVERITY" == "true" ]]; then
   [[ ! -f "$SEVERITY" ]] && { echo "ERROR: Template not found: $SEVERITY" >&2; exit 1; }
   [[ ! -s "$SEVERITY" ]] && { echo "ERROR: Template is empty: $SEVERITY" >&2; exit 1; }
@@ -202,6 +209,10 @@ mkdir -p "$OUT_DIR"
     printf '\n\n'
   fi
   cat "$QUALITY"
+  if [[ -n "$RESEARCH_RULES" ]]; then
+    printf '\n'
+    cat "$RESEARCH_RULES"
+  fi
   printf '\n'
   # ── VOLATILE SUFFIX (unique per agent instance) ──
   printf 'You are an AI agent named %s.\n\n' "$NAME"
