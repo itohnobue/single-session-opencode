@@ -10,7 +10,7 @@
 # full permissions inherited from the project config.
 #
 # Usage:
-#   .opencode/tools/assemble-task.sh -a AGENT -t TYPE -n NAME --task TASK_FILE [-o OUT] [--research-file DIGEST_FILE] [--research-report REPORT_FILE]
+#   .opencode/tools/assemble-task.sh -a AGENT -t TYPE -n NAME --task TASK_FILE [-o OUT] [--research-file DIGEST_FILE] [--research-report REPORT_FILE] [--coverage]
 #
 # Arguments:
 #   -a, --agent       Agent name — validates .opencode/agents/{agent}.md exists
@@ -31,6 +31,11 @@
 #                     line is printed under the digest header; the executor reads/greps the
 #                     report for depth on demand. Requires --research-file.
 #   -o, --output      Override output path (default: tmp/{name}-task-prompt.txt)
+#   --coverage        (review|research only) name a per-agent coverage ledger file
+#                     (tmp/{name}-coverage.txt) in the automatic tail and state its
+#                     one-line-per-file format. Use for read-heavy agents dispatched
+#                     from a resolved plan-scopes spec; verify with
+#                     `plan-scopes.sh ledger --verify <scope>=tmp/{name}-coverage.txt`.
 #
 # Task type → template selection:
 #   review:   coordination-review + severity-guide + quality-rules-review
@@ -66,7 +71,7 @@ TEMPLATES_DIR="$REPO_ROOT/.opencode/templates"
 REPO_ROOT_SED="${REPO_ROOT//&/\\&}"
 
 # ── Parse arguments ──
-AGENT="" TYPE="" NAME="" TASK_FILE="" OUTPUT=""; RESEARCH_FILES=(); RESEARCH_REPORTS_ABS=()
+AGENT="" TYPE="" NAME="" TASK_FILE="" OUTPUT=""; RESEARCH_FILES=(); RESEARCH_REPORTS_ABS=(); COVERAGE=false
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -76,6 +81,7 @@ while [[ $# -gt 0 ]]; do
     --task)         TASK_FILE="$2"; shift 2 ;;
     --research-file)   RESEARCH_FILES+=("$2");        shift 2 ;;
     --research-report) RESEARCH_REPORTS_ABS+=("$2");  shift 2 ;;
+    --coverage)     COVERAGE=true;  shift ;;
     -o|--output)    OUTPUT="$2";    shift 2 ;;
     -h|--help)      sed -n '2,/^$/p' "$0" | sed 's/^# \?//'; exit 0 ;;
     *) echo "ERROR: Unknown arg: $1" >&2; exit 1 ;;
@@ -169,6 +175,11 @@ case "$TYPE" in
     exit 1
     ;;
 esac
+
+if [[ "$COVERAGE" == "true" && "$TYPE" != "review" && "$TYPE" != "research" ]]; then
+  echo "ERROR: --coverage applies to review|research tasks only (got -t $TYPE): code and prepare tasks have no audited scope" >&2
+  exit 1
+fi
 
 # ── Validate templates exist ──
 for f in "$COORDINATION" "$QUALITY"; do
@@ -266,6 +277,15 @@ mkdir -p "$OUT_DIR"
   printf 'You must write your report to EXACTLY `%s/tmp/%s-report.md` UNLESS the task file has a DELIVERABLES section specifying explicit report paths — then use those.\n' "$REPO_ROOT" "$NAME"
   printf '%s\n' '(This is your workflow working directory. NOT the PROJECT directory.)'
   printf '\n'
+  if [[ "$COVERAGE" == "true" ]]; then
+    printf '%s\n' '--- COVERAGE LEDGER (automatic) ---'
+    printf 'Write one line per audited file to EXACTLY `%s/tmp/%s-coverage.txt`.\n' "$REPO_ROOT" "$NAME"
+    printf '%s\n' 'Format: the file path, one TAB, then `reviewed` or `skipped: <reason>`.'
+    printf '%s\n' 'Copy the path exactly as your task lists it; for a span use `<path>:<start>-<end>`.'
+    printf '%s\n' 'Never list an oracle read — the ledger covers audited files only.'
+    printf '%s\n' 'Write it once, at the end, complete; a missing file is an unchecked scope.'
+    printf '\n'
+  fi
 } > "$OUTPUT"
 
 # ── Validate non-empty output ──

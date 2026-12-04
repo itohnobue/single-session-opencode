@@ -22,15 +22,19 @@ Usage:
     plan_scopes.py resolve --plan <glm-plan.md> | --spec <scopes.toml> [--root DIR] [--json] [--dry-run]
     plan_scopes.py check   --plan <glm-plan.md> | --spec <scopes.toml> [--root DIR] [--json]
     plan_scopes.py propose --plan <glm-plan.md> | --spec <scopes.toml> [--root DIR] [--json]
+    plan_scopes.py ledger  --plan <glm-plan.md> | --spec <scopes.toml> [--root DIR] [--json]
+                           [--verify SCOPE=FILE ...]
 
     --plan   the plan carries the spec in a fenced `toml plan-scopes` block and
              receives the generated section (resolve writes; check re-derives).
-    --spec   a standalone TOML spec; resolve/check/propose write nothing.
+    --spec   a standalone TOML spec; resolve/check/propose/ledger write nothing.
 
 Exit codes:
     resolve   0 ok, 2 input error
     check     0 clean, 1 drift or invariant violation, 2 input error
     propose   0 ok, 2 input error
+    ledger    0 clean checklist (or every verified scope clean),
+              1 a coverage problem, 2 input error
 """
 
 from __future__ import annotations
@@ -1762,6 +1766,182 @@ def _report_check(
     return 0
 
 
+# --------------------------------------------------------------------------
+# ledger — per-scope coverage accounting for the agents that reviewed a scope
+# --------------------------------------------------------------------------
+
+LEDGER_REVIEWED = "reviewed"
+LEDGER_SKIP_PREFIX = "skipped:"
+
+
+def coverage_key(entry: Entry) -> str:
+    """The ledger key for one audited entry: a path, or path:start-end for a span."""
+    if entry.kind == "span":
+        return "%s:%d-%d" % (entry.path, entry.start, entry.end)
+    return entry.path
+
+
+def scope_coverage_keys(scope: Scope) -> List[str]:
+    """Every audited key of one scope, deduped and sorted (deterministic)."""
+    return sorted({coverage_key(e) for e in scope.entries})
+
+
+def _ledger_status_ok(status: str) -> bool:
+    if status == LEDGER_REVIEWED:
+        return True
+    if status.startswith(LEDGER_SKIP_PREFIX):
+        return bool(status[len(LEDGER_SKIP_PREFIX):].strip())
+    return False
+
+
+def parse_coverage_file(path: Path) -> Tuple[Dict[str, str], List[str]]:
+    """Parse one coverage file: `<key>\\t<status>` per line.
+
+    Blank lines are ignored. `\\` is normalised to `/` so a Windows-written file
+    matches the POSIX spec. Anything that is not exactly two TAB-separated
+    fields with a valid status is malformed, and so is a duplicated key — the
+    last status would otherwise win silently.
+    """
+    statuses: Dict[str, str] = {}
+    bad: List[str] = []
+    text = read_text_file(path)
+    for lineno, raw in enumerate(text.splitlines(), start=1):
+        line = raw.rstrip()
+        if not line.strip():
+            continue
+        if "\t" not in line:
+            bad.append("line %d: no tab separator: %r" % (lineno, raw))
+            continue
+        key, _, status = line.partition("\t")
+        key = key.strip().replace("\\", "/")
+        status = status.strip()
+        if not key:
+            bad.append("line %d: empty path" % lineno)
+            continue
+        if not _ledger_status_ok(status):
+            bad.append("line %d: invalid status %r for %s" % (lineno, status, key))
+            continue
+        if key in statuses:
+            bad.append("line %d: duplicate path %s" % (lineno, key))
+            continue
+        statuses[key] = status
+    return statuses, bad
+
+
+def _parse_verify_arg(text: str) -> Tuple[str, str]:
+    scope_id, sep, path = text.partition("=")
+    if not sep or not scope_id.strip() or not path.strip():
+        raise InputError("--verify expects SCOPE=FILE, got %r" % text)
+    return scope_id.strip(), path.strip()
+
+
+def cmd_ledger(args: argparse.Namespace) -> int:
+    source = load_source(args)
+    root = load_root(args, source)
+    res = build_resolution(source, root, uncut="raise")
+    scopes = sorted(res.scopes, key=lambda s: s.id)
+
+    verify: Dict[str, str] = {}
+    for raw in args.verify:
+        scope_id, given = _parse_verify_arg(raw)
+        if scope_id not in {s.id for s in scopes}:
+            raise InputError("--verify names unknown scope %r" % scope_id)
+        if scope_id in verify:
+            raise InputError("--verify names scope %r twice" % scope_id)
+        verify[scope_id] = given
+
+    scopes_json: List[Dict[str, Any]] = []
+    problems: List[str] = []
+
+    for scope in scopes:
+        keys = scope_coverage_keys(scope)
+        expected = set(keys)
+        item: Dict[str, Any] = {
+            "id": scope.id,
+            "file": verify.get(scope.id, ""),
+            "keys": keys,
+            "statuses": {},
+            "reviewed": 0,
+            "skipped": 0,
+            "unchecked": [],
+            "extra": [],
+            "invalid": [],
+            "missing": False,
+        }
+        scopes_json.append(item)
+        if not args.verify:
+            continue
+
+        given = verify.get(scope.id)
+        if not given:
+            item["missing"] = True
+            problems.append("MISSING %s — no --verify file" % scope.id)
+            continue
+
+        path = Path(given)
+        if not path.is_absolute():
+            # Relative coverage paths resolve against --root, like spec paths.
+            path = root / path
+        if not path.is_file():
+            item["missing"] = True
+            problems.append("MISSING FILE %s — %s" % (scope.id, given))
+            continue
+
+        statuses, bad = parse_coverage_file(path)
+        item["statuses"] = statuses
+        for message in bad:
+            item["invalid"].append(message)
+            problems.append("INVALID %s — %s" % (given, message))
+        for key, status in sorted(statuses.items()):
+            if key not in expected:
+                item["extra"].append(key)
+                problems.append("EXTRA %s — %s" % (scope.id, key))
+            elif status == LEDGER_REVIEWED:
+                item["reviewed"] += 1
+            else:
+                item["skipped"] += 1
+        for key in keys:
+            if key not in statuses:
+                item["unchecked"].append(key)
+                problems.append("UNCHECKED %s — %s" % (scope.id, key))
+
+    clean = not problems
+
+    if args.json:
+        print(
+            json.dumps(
+                {"command": "ledger", "ok": clean, "scopes": scopes_json, "errors": problems},
+                indent=2,
+                sort_keys=False,
+            )
+        )
+        return 0 if clean else 1
+
+    if not args.verify:
+        for item in scopes_json:
+            print("scope %s (%d files)" % (item["id"], len(item["keys"])))
+            for key in item["keys"]:
+                print("  %s" % key)
+        print("scopes: %d" % len(scopes_json))
+        return 0
+
+    for item in scopes_json:
+        print(
+            "scope %s: %d reviewed, %d skipped, %d unchecked (%s)"
+            % (
+                item["id"],
+                item["reviewed"],
+                item["skipped"],
+                len(item["unchecked"]),
+                item["file"] or "-",
+            )
+        )
+    for problem in problems:
+        print(problem)
+    print("coverage: %s" % ("CLEAN" if clean else "%d problem(s)" % len(problems)))
+    return 0 if clean else 1
+
+
 @dataclass
 class _ParsedBullet:
     path: str
@@ -2088,6 +2268,7 @@ def build_parser() -> argparse.ArgumentParser:
         ("resolve", "resolve the spec and either write the plan's section or print the result"),
         ("check", "verify a plan's generated section, or validate a bare spec"),
         ("propose", "suggest a directory cut for scopes that must split"),
+        ("ledger", "print the per-scope coverage checklist, or verify an agent's coverage file"),
     ):
         cmd = sub.add_parser(name, help=help_text, epilog=EPILOG,
                              formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -2103,6 +2284,14 @@ def build_parser() -> argparse.ArgumentParser:
             cmd.add_argument(
                 "--dry-run", action="store_true", help="compute but do not write the plan"
             )
+        if name == "ledger":
+            cmd.add_argument(
+                "--verify",
+                action="append",
+                default=[],
+                metavar="SCOPE=FILE",
+                help="verify one scope's coverage file (repeatable; relative to --root)",
+            )
     return parser
 
 
@@ -2114,6 +2303,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             return cmd_resolve(args)
         if args.command == "check":
             return cmd_check(args)
+        if args.command == "ledger":
+            return cmd_ledger(args)
         return cmd_propose(args)
     except InputError as exc:
         message = str(exc)
