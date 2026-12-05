@@ -5,9 +5,10 @@
 # task assignment) — the agent .md is loaded natively by opencode as the
 # subagent's system prompt, so it is NOT embedded here.
 #
-# The assembled task prompt is passed to the opencode `task` tool as the `prompt`
-# parameter (subagent_type = AGENT). Agents run as native opencode subagents with
-# full permissions inherited from the project config.
+# The assembled task prompt is passed to the opencode `subagent` tool as the
+# `prompt` parameter (its `agent` parameter names the agent; V1: the `task` tool
+# with `subagent_type`). Agents run as native opencode subagents with full
+# permissions inherited from the project config.
 #
 # Usage:
 #   .opencode/tools/assemble-task.sh -a AGENT -t TYPE -n NAME --task TASK_FILE [-o OUT] [--research-file DIGEST_FILE] [--research-report REPORT_FILE] [--coverage]
@@ -116,7 +117,7 @@ esac
 
 # ── Resolve input files ──
 AGENT_MD="$AGENTS_DIR/${AGENT}.md"
-[[ ! -f "$AGENT_MD" ]]   && { echo "ERROR: Agent file not found: $AGENT_MD (subagent_type must match a loaded agent)" >&2; exit 1; }
+[[ ! -f "$AGENT_MD" ]]   && { echo "ERROR: Agent file not found: $AGENT_MD (the agent name must match a loaded agent; V1 calls it subagent_type)" >&2; exit 1; }
 [[ ! -s "$AGENT_MD" ]]   && { echo "ERROR: Agent file is empty: $AGENT_MD" >&2; exit 1; }
 [[ ! -f "$TASK_FILE" ]]  && { echo "ERROR: Task file not found: $TASK_FILE" >&2; exit 1; }
 [[ ! -s "$TASK_FILE" ]]  && { echo "ERROR: Task file is empty: $TASK_FILE" >&2; exit 1; }

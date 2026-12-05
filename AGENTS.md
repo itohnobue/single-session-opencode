@@ -189,6 +189,7 @@ Before considering any T* run finished and before starting knowledge harvesting,
 - Any uncovered / failed / open item → route it back to a fix run and re-check; do not report completion and do not harvest. An UNVERIFIED MEDIUM+ finding is re-verified by a fresh adversarial run, or ruled superseded by a later fix with file:line evidence; if it still cannot be obtained, the lead completes the falsification itself and records the lost independence — it is never closed by silence.
 - Every post-fix verdict of NEEDS-FIX is closed: a fix pass ran for it, the post-fix adversarial REJECTED it, or it is recorded in the delivery's unresolved line. A NEEDS-FIX verdict with none of these is an open item — route it, do not report completion.
 - A multi-agent read-heavy dispatch that resolved scopes: the coverage ledger is clean (`.opencode/tools/plan-scopes.sh ledger --spec tmp/scopes.toml --root . --verify …` exit 0). An UNCHECKED row is an open item — the file is unread, not clean.
+- Every spawn issued in this run appears in an `await_subagents` ledger as `status=idle`, or its `missing`/`timeout` status is recorded as an open item. A `<background-result>` notification and a report file on disk are not ledger evidence.
 - Clean → proceed to knowledge harvesting and delivery.
 
 ### Prepare task template (main model writes it)
@@ -222,17 +223,17 @@ All 7 agents are native opencode subagents, auto-loaded from `.opencode/agents/*
    .opencode/tools/assemble-task.sh -a executor -t TYPE -n {NAME} --task tmp/{NAME}-task.txt [--coverage] -o tmp/{NAME}-task-prompt.txt
    ```
    Then go to step 5. (T1 only when the task file carries every fact — see the T1 tier for the test.)
-3. **T2 run (researched — ALWAYS; the prepare spawn is mandatory):** assemble + delegate PREPARE: `assemble-task.sh -a prepare-agent -t prepare -n prepare-{NAME} --task tmp/{NAME}-prepare-task.txt`, then `task(subagent_type="prepare-agent")` → research files `tmp/prepare/{NAME}-research.md` (full report) + `tmp/prepare/{NAME}-digest.md` (digest). No gate step — the prepare agent self-reviews before delivery (see PREPARE); act only if its report flags remaining issues.
+3. **T2 run (researched — ALWAYS; the prepare spawn is mandatory):** assemble + delegate PREPARE: `assemble-task.sh -a prepare-agent -t prepare -n prepare-{NAME} --task tmp/{NAME}-prepare-task.txt`, then `subagent(agent="prepare-agent", ...)` → research files `tmp/prepare/{NAME}-research.md` (full report) + `tmp/prepare/{NAME}-digest.md` (digest). No gate step — the prepare agent self-reviews before delivery (see PREPARE); act only if its report flags remaining issues.
 4. Assemble the EXECUTOR prompt (injection happens automatically):
    ```bash
    .opencode/tools/assemble-task.sh -a executor -t TYPE -n {NAME} --task tmp/{NAME}-task.txt --research-file tmp/prepare/{NAME}-digest.md --research-report tmp/prepare/{NAME}-research.md [--coverage] -o tmp/{NAME}-task-prompt.txt
    ```
    Types: `code` / `review` / `research` (choose by work type). Output structure per ASSEMBLE above: template → RESEARCH DATA → task.
-5. Delegate via the `task` tool — pass the file path with a read-and-execute instruction, NOT the full content:
+5. Delegate via the `subagent` tool (V1: `task`) — pass the file path with a read-and-execute instruction, NOT the full content:
    ```
-   task(description="<3-5 words>", prompt="Read this file. Strictly follow instructions there and execute the described task: tmp/{NAME}-task-prompt.txt", subagent_type="executor")
+   subagent(agent="executor", description="<3-5 words>", prompt="Read this file. Strictly follow instructions there and execute the described task: tmp/{NAME}-task-prompt.txt")
    ```
-   Then call the batch barrier (below) with every returned session ID before the step that consumes their reports.
+   The spawn and the barrier are one step: call the batch barrier (below) with every returned session ID immediately. Do not end the turn, reply, or start the step that consumes the reports until the ledger reads `all_idle: true`.
 6. **T3 — the full workflow** (any complex issue; findings tasks at MEDIUM+): PREPARE FIRST — the mandatory T3 prepare spawn (digest + full report, FOCUS per issue); every review brief is assembled WITH `--research-file`/`--research-report`. For an s2, assemble without the primary report path and with a `BLIND INPUT:` line in the task file. Then run the T3 chain — see the T3 full workflow below.
 7. **OPTIONAL VERIFY block** (critical issues, acted-on findings, or on demand — see VERIFY under Delegation Rules): reviewer first; if the review produces no MEDIUM+ findings, the block ends there; otherwise adversarial → FIX → re-verify.
 
@@ -253,9 +254,9 @@ All 7 agents are native opencode subagents, auto-loaded from `.opencode/agents/*
 8. **Brief Style** — the brief follows `## Brief Style`: imperative instructions, one per sentence, condition before command, explicit requirement strength, nothing dropped.
 9. **Retry name** — a re-delegation carries the next `-r2` / `-r3` suffix; a repeated name is a protocol violation (see Naming).
 
-**Parallel spawns — DEFAULT to concurrent:** whenever agents are independent, run them in parallel (multiple `task` calls in ONE message) — e.g., a second-opinion run's prepare alongside its primary executor, independent subtasks. Go SEQUENTIAL only when there is a real conflict: agents editing the same file, or a genuine dependency chain (B consumes A's output — e.g., an executor needs its research files first, adversarial needs the deliverable first). Keep parallel batches reasonable (up to 10 — raised to 15 when the independent subtask count is 11-15, so the whole set launches as one batch); coordination overhead grows with count.
+**Parallel spawns — DEFAULT to concurrent:** whenever agents are independent, run them in parallel (multiple `subagent` calls in ONE message; V1: `task`) — e.g., a second-opinion run's prepare alongside its primary executor, independent subtasks. Go SEQUENTIAL only when there is a real conflict: agents editing the same file, or a genuine dependency chain (B consumes A's output — e.g., an executor needs its research files first, adversarial needs the deliverable first). Keep parallel batches reasonable (up to 10 — raised to 15 when the independent subtask count is 11-15, so the whole set launches as one batch); coordination overhead grows with count.
 
-**Batch barrier (MANDATORY).** A spawn is not a completion: it returns before its agent has finished. After issuing spawns, call `await_subagents` with every session ID before replying, relaying a report, or starting any step; block until it reports `all_idle: true` (`N/N idle`). Only that ledger proves completion — a report file, a notification count, a progress message, or a clean `git status` never does. `status=missing` or `status=timeout` is an unresolved spawn: resume it, respawn it, or record the gap; never advance past it. Where the tool is unavailable (OpenCode V1), wait for each session's idle notice instead.
+**Batch barrier (MANDATORY).** A spawn is not a completion: it returns before its agent has finished. A `<background-result>` notification is a delivery event, never the gate: the spawn step ends with the ledger, not with the response. After issuing spawns, call `await_subagents` with every session ID before replying, relaying a report, or starting any step; block until it reports `all_idle: true` (`N/N idle`). Only that ledger proves completion — a report file, a notification count, a progress message, or a clean `git status` never does. `status=missing` or `status=timeout` is an unresolved spawn: resume it, respawn it, or record the gap; never advance past it. Where the tool is unavailable (OpenCode V1), wait for each session's idle notice instead.
 
 **Spawn discipline:**
 - **One task per agent.** A subagent executes exactly one task and writes one report. No chained multi-task agents.
@@ -652,7 +653,7 @@ TOOL-CHOICE LADDER (one question, one tool): "how does X flow / chain across mod
 
 | Scenario | Action |
 |----------|--------|
-| No report after the barrier reports that session idle (empty/blank result) | **Lead's choice — resume is the cheapest win** (then respawn second): re-invoke the task tool with the same session id (`task_id`) asking it to deliver — the session keeps its context and writes the report. Only if the resume fails, diagnose (bad prompt? missing dependency? environment?) and re-issue. |
+| No report after the barrier reports that session idle (empty/blank result) | **Lead's choice — resume is the cheapest win** (then respawn second): re-invoke the `subagent` tool with the same session id (`task_id` on V1) asking it to deliver — the session keeps its context and writes the report. Only if the resume fails, diagnose (bad prompt? missing dependency? environment?) and re-issue. |
 | Report exists but thin/partial (stub, no evidence, one-liners for a designed task) | **Lead option — resume is the cheapest win:** re-invoke with the same `task_id` asking it to deliver the missing substance per the brief; or re-issue fresh; or accept as-is — except a *missing mandatory section*, which is always resumable work, never an accept-as-is gap (see the structural-check note below). If resuming and still thin → diagnose (bad prompt/task), then re-issue fresh. |
 | MUST ANSWER question skipped | **Lead option — resume is the cheapest win:** re-invoke with the same `task_id` asking only the missing question; or re-issue fresh. Still missing after a resume → diagnose, re-issue fresh. |
 | Agent claims success but output wrong | Diagnose why (bad prompt? misunderstood task?). Fix the prompt/task. Re-issue. |
@@ -672,7 +673,7 @@ TOOL-CHOICE LADDER (one question, one tool): "how does X flow / chain across mod
 - Write final results to the user in the session in this fixed shape — one slot per heading, each kept as short as the carve-out allows:
   - **Result** — the answer, first.
   - **Changed / found** — what changed or what was found; severity labels where the Reporting rules require them; artifacts cited, never pasted (Communication Style rule 4).
-  - **Verified** — one line per check that ran in THIS session, each with its exact command; unresolved items one line each (uncertainty about a claim stays inline with it, per rule 4). A check run in an earlier session does not belong here. For an external-integration claim, the environment and the exact command are named; a mock or fake is not evidence.
+  - **Verified** — one line per check that ran in THIS session, each with its exact command; unresolved items one line each (uncertainty about a claim stays inline with it, per rule 4). A check run in an earlier session does not belong here. For an external-integration claim, the environment and the exact command are named; a mock or fake is not evidence. For a run that spawned agents, include one `Barrier: <idle>/<total> idle` line from the last `await_subagents` call.
   - Code changed in this run → the **Build gate** ran with a stated scope and passed (Quality Practices). A gate that could not run is reported as unavailable with the reason — never omitted.
   - Workflow file changed in this run → the **harness-change acceptance** line is recorded with it: failure signature + observable, or `unverified` (see Workflow Files); a change that adds a check, gate or template field also records the seeded case and both results.
 - Clean up temporary task files: `rm -f tmp/*-task-prompt.txt tmp/*-task.txt`
