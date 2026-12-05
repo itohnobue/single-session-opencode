@@ -37,6 +37,10 @@
 #                     from a resolved plan-scopes spec; verify with
 #                     `plan-scopes.sh ledger --verify <scope>=tmp/{name}-coverage.txt`.
 #
+# BRIEF GATE: the task file MUST carry PROJECT:, YOUR TASK:, and MUST ANSWER:;
+#   code adds WRITABLE FILES: + ENVIRONMENT:; prepare adds FOCUS: + DELIVERABLES:.
+#   Assembly is refused otherwise (presence-only check).
+#
 # Task type → template selection:
 #   review:   coordination-review + severity-guide + quality-rules-review
 #   code:     coordination-code   +                  quality-rules-code
@@ -141,6 +145,25 @@ if [[ ${#RESEARCH_REPORTS_ABS[@]} -gt 0 ]]; then
       *)  RESEARCH_REPORTS_ABS[$_ri]="$REPO_ROOT/$_rp" ;;
     esac
   done
+fi
+
+# ── Validate the brief's required fields (presence only) ──
+# The mechanical half of the pre-spawn prompt check: a brief that cannot carry
+# the task (PROJECT / YOUR TASK / MUST ANSWER) is refused before assembly.
+missing_fields=()
+require_field() { grep -qE "^[[:space:]]*$1[[:space:]]*:" "$TASK_FILE" || missing_fields+=("$1"); }
+require_field "PROJECT"
+require_field "YOUR TASK"
+require_field "MUST ANSWER"
+case "$TYPE" in
+  code)    require_field "WRITABLE FILES"; require_field "ENVIRONMENT" ;;
+  prepare) require_field "FOCUS";          require_field "DELIVERABLES" ;;
+esac
+if [[ ${#missing_fields[@]} -gt 0 ]]; then
+  echo "ERROR: brief is missing required field(s): ${missing_fields[*]}" >&2
+  echo "       Required: PROJECT, YOUR TASK, MUST ANSWER; code adds WRITABLE FILES + ENVIRONMENT; prepare adds FOCUS + DELIVERABLES." >&2
+  echo "       Fix the brief (AGENTS.md -> Task file contents / Agent Preparation), then assemble again." >&2
+  exit 1
 fi
 
 # ── Select templates based on task type ──

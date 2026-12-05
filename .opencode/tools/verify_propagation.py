@@ -5,7 +5,7 @@
 """Verify the shared workflow payload reached its destination byte-for-byte.
 
 Scope: single-session-opencode (source) to a shared-payload destination
-(orchestrator-opencode by default). Checks the 19 shared files and the three
+(orchestrator-opencode by default). Checks the 20 shared files and the three
 anchors that prove the generated single-session skill was actually transformed.
 Exit 0 pass, 1 drift, 2 destination missing (never a silent pass).
 """
@@ -17,6 +17,7 @@ from pathlib import Path
 
 SHARED_FILES = (
     "tools/assemble-task.sh",
+    "tools/check-report.sh",
     "tools/inject-research.sh",
     "tools/plan_scopes.py",
     "tools/plan-scopes.sh",

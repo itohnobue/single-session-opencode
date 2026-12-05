@@ -12,6 +12,11 @@ Mandatory verification before claiming (skip = finding auto-rejected):
 - Count with `grep -c` / `grep -o`, never through a truncating display: "I found N" is not "I saw N"
 - When re-checking a completeness inventory, use a DIFFERENT method than the one that built it — the same method reproduces the same blind spot
 
+EXTERNAL-INTEGRATION EVIDENCE (when the change or claim touches one):
+- Verify the evidence class before accepting that a CLI, service, installer, service unit, browser flow, channel, or API client works: it needs the real environment, the exact command, and the observed result.
+- A mock, fake, stub, or unit test is not evidence for the real integration. Record it as unverified in `### Not Covered`; file a finding only when the brief required a real run.
+- If the environment is unavailable, the claim is `UNVERIFIED — environment unavailable`; it is not a pass.
+
 Core rules:
 - Read every file BEFORE making claims about it
 - Every finding MUST include file:line, code snippet, severity, supporting grep evidence, a one-line reachability/trigger statement, and a mechanism class (e.g. validation gap, state-machine ordering, dispatch gap, cross-module divergence, error swallowing)

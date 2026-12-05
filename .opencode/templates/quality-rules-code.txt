@@ -30,6 +30,11 @@ Mandatory test verification (skip = report auto-rejected by the main model):
 - If test command is unavailable or fails to run: write "TESTS NOT RUN: [reason]"
 - If some tests fail: list each failure with file:line and error message
 
+EXTERNAL-INTEGRATION EVIDENCE (MANDATORY when the change touches one):
+- A claim that a CLI, service, installer, service unit, browser flow, channel, or API client works requires the real environment, the exact command, and the observed result.
+- A mock, fake, stub, or unit test is not evidence for that claim; report it as `mock — not evidence for the real integration`.
+- If the environment is unavailable, write `UNVERIFIED — environment unavailable` and state what was checked instead. Never present a mock as a pass.
+
 FIX WITNESS (when this run implements a reviewed fix):
 - Before editing, reproduce the original failure with the smallest targeted check; after the fix, re-run the same check. Paste both commands and their actual outputs — a described mechanism is not a witness.
 - If no reproduction is possible, name a test that goes red when the fix is reverted and passes with it, or write `witness: not run — <why no reproduction is possible>`.

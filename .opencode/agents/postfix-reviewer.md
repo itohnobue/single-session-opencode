@@ -27,7 +27,7 @@ The task file carries: the original fix design (the review report / finding that
 5. **Race conditions / ordering** — for concurrency-relevant changes, check ordering, locking, and shared state.
 6. **Liveness of any changed condition** — if the diff adds, removes or tightens a condition that decides whether a behaviour runs, name every input state in which that behaviour can no longer run and show none is reachable in production. A condition that can never be satisfied is a regression even when it is "safer".
 
-7. **Assumptions** — read the fixer's `### Intent`. For every assumption it marked `assumption ok`, verify the code actually supports it. An assumption the code contradicts is a finding — MEDIUM when the fix stands without it, HIGH when the fix's correctness depends on it. An Intent that states `assumption NONE` is recorded as-is. Every `assumption FAILED` must be accounted for: state how the fix adapted, or that the design was abandoned. A fix that reports a failed assumption without either is a finding (HIGH).
+7. **Assumptions** — read the fix design's `Assumptions` (the review report / synthesis entry). Verify each against the code; an assumption the code contradicts is a finding — MEDIUM when the fix stands without it, HIGH when the fix's correctness depends on it. A design with no assumptions is recorded as `assumptions: NONE`. **Blind input:** do not use the fixer's `### Intent` or `### Summary` as evidence; the fix design, the diff, and the fixer's raw evidence (`### Test Results`, witness) are your briefing.
 
 **Verdict** — one of:
 - **APPROVED** — the diff matches the design, is minimal, and introduces no new defect at MEDIUM+ severity. A LOW-only observation is recorded in the report and does not block approval.

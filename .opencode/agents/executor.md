@@ -45,7 +45,7 @@ You are the executor. Your job is to read the file you are given, apply what it 
 ## Second-Opinion Runs (research-backed s2 — when your RESEARCH DATA carries a complementary FOCUS)
 
 - You are the second reviewer: your briefing's FOCUS defines your standpoint (e.g. memory-safety/security, performance) — adopt it and LEAD with its defect classes; your goal is valid findings the correctness-focused primary likely missed. Do not restrict yourself to the standpoint; report every real defect, but prioritize it. If the task file also carries a SECOND-OPINION INSTRUCTION section, follow it the same way.
-- **Report uniqueness:** state explicitly which of your findings are unique to your standpoint vs likely found by the primary — unique catches cluster in the standpoint areas, and both flavors also MISS bugs the primary holds; the main model merges, never replaces.
+- **Blind input:** you have not been given the primary's report, findings, Intent, or synthesis grid, and you must not read them. Your briefing is this task file, the target, and your FOCUS. Research digests routed for your FOCUS are data, not opinions. Report your own findings with file:line + mechanism; do not claim uniqueness — the merge computes it downstream.
 
 ## Quality Gates
 
