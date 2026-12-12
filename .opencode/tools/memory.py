@@ -26,8 +26,8 @@ Features:
 - Staleness listing in `check` (advisory only — nothing is deleted or re-ranked)
 
 Usage:
-    memory.sh add <category> <content> [--tags tag1,tag2] [--status observed|proposed] [--evidence "<line>"] [--force]
-    memory.sh update <id> [<content>] [--tags tag1,tag2] [--category cat] [--status observed|proposed] [--evidence "<line>"]
+    memory.sh add <category> <content> [--tags tag1,tag2] [--status observed|proposed] [--evidence "<anchor>"] [--force]
+    memory.sh update <id> [<content>] [--tags tag1,tag2] [--category cat] [--status observed|proposed] [--evidence "<anchor>"]
     memory.sh search <query> [--category cat] [--limit n]
     memory.sh context <topic>
     memory.sh list [--category cat]
@@ -670,14 +670,14 @@ def _normalize_evidence(text: str) -> str:
 
 
 def _merge_evidence(current: str, new: str) -> str:
-    """Append a distinct evidence string up to the cap; keep the first on overflow."""
+    """Prepend the newest evidence string up to the cap: the newest warrant survives truncation."""
     if not new:
         return current
     if not current:
         return new
     if new in current:
         return current
-    merged = f"{current}; {new}"
+    merged = f"{new}; {current}"
     return merged[:EVIDENCE_MAX_CHARS]
 
 
@@ -770,7 +770,7 @@ def cmd_add(
     if status == "observed" and not evidence:
         return {
             "status": "error",
-            "message": "`--status observed` requires `--evidence \"<path:line | exact command | report path>\"` "
+            "message": "`--status observed` requires `--evidence \"<anchor>\"` (code: `<repo>@<sha>:<path>`, otherwise a command or report path) "
                        "— no line to paste means the entry is proposed.",
         }
 

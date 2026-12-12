@@ -185,6 +185,13 @@ def test_invalid_status_is_rejected(tmp_path: Path) -> None:
     assert "Invalid status" in rejected.stderr
 
 
+def test_evidence_merge_keeps_newest_first(tmp_path: Path) -> None:
+    repo = make_repo(tmp_path)
+    run(repo, "add", "gotcha", SAMPLE, "--status", "observed", "--evidence", "old-anchor")
+    run(repo, "add", "gotcha", SAMPLE, "--status", "observed", "--evidence", "new-anchor")
+    assert "Evidence: new-anchor; old-anchor" in read_archive(repo)
+
+
 def test_update_observed_accepts_existing_evidence(tmp_path: Path) -> None:
     repo = make_repo(tmp_path)
     run(repo, "add", "gotcha", SAMPLE, "--status", "proposed", "--evidence", "cmd: rg -n prefix -> 2 hits")
