@@ -53,7 +53,7 @@ REPORT FORMAT:
 ### Selection / Exclusions
 [what was excluded and why]
 ### Confidence Breakdown
-[CONFIRMED / LIKELY / TENTATIVE counts]
+[CONFIRMED / LIKELY / TENTATIVE / SPECULATIVE counts]
 ### Conflicts
 [Each contested claim: both readings with sources, the reading you adopted and why, what would settle it. Write `looked for, none found` when empty]
 ### Falsification

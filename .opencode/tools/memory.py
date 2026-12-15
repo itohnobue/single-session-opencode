@@ -1565,7 +1565,7 @@ def format_output(data: dict[str, Any], fmt: str = "text") -> str:
 
 def main() -> None:
     parser = argparse.ArgumentParser(
-        description="Model Memory Tool v5.4.0 - Multi-Signal Retrieval Edition",
+        description="Model Memory Tool v5.5.0 - Provenance Edition",
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog=f"""
 Commands:
