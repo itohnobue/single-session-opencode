@@ -2,7 +2,7 @@ RESEARCH EVIDENCE RULES (MANDATORY — every claim your report carries)
 
 **Key figures.** A load-bearing number carries its unit, its base or denominator, its as-of date, and the quoted source sentence that states it. A figure you cannot quote stays TENTATIVE.
 
-**Conflicts.** A claim your sources contest carries `(contested: <other reading>, <source>)` inline. The report carries a `### Conflicts` section listing each contested claim, the reading you adopted, why, and what would settle it. Write `looked for, none found` when empty.
+**Conflicts.** A claim your sources contest carries `(contested: <other reading>, <source>)` inline. The report carries a literal `### Conflicts` section (keep that exact heading verbatim, never translated) listing each contested claim, the reading you adopted, why, and what would settle it. Write `looked for, none found` when empty.
 
 **Falsification contract.**
 1. Enumerate, then filter: list the claims the report will carry. A claim is critical when a downstream action depends on it AND it rests on one provenance line or a LIKELY/TENTATIVE tier; a decision-flipping claim is critical at any tier. Test at most 3.

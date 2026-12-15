@@ -5,8 +5,10 @@
 """Verify the shared workflow payload reached its destination byte-for-byte.
 
 Scope: single-session-opencode (source) to a shared-payload destination
-(orchestrator-opencode by default). Checks the 20 shared files and the three
-anchors that prove the generated single-session skill was actually transformed.
+(orchestrator-opencode by default). Checks 18 shared files byte-for-byte, the
+two orchestrator-family triage-adapted tools by their required triage anchors
+(planner Phase 0 is orchestrator-only), and the three anchors that prove the
+generated single-session skill was actually transformed.
 Exit 0 pass, 1 drift, 2 destination missing (never a silent pass).
 """
 from __future__ import annotations
@@ -16,8 +18,6 @@ import sys
 from pathlib import Path
 
 SHARED_FILES = (
-    "tools/assemble-task.sh",
-    "tools/check-report.sh",
     "tools/inject-research.sh",
     "tools/plan_scopes.py",
     "tools/plan-scopes.sh",
@@ -37,6 +37,24 @@ SHARED_FILES = (
     "templates/quality-rules-research.txt",
     "agents/prepare-agent.md",
 )
+
+# Orchestrator-family adaptation: its planner Phase 0 uses a `triage` task type
+# (orchestrator-only templates coordination-triage.txt + quality-rules-triage.txt,
+# REQUEST field, Summary+Plan report sections). These two shared tools must keep
+# the triage branches; verify the anchors and keep them byte-different.
+ADAPTED_FILES = {
+    "tools/assemble-task.sh": (
+        "review|code|research|prepare|triage",
+        "triage adds REQUEST",
+        'triage)  require_field "REQUEST"',
+        "coordination-triage.txt",
+        "quality-rules-triage.txt",
+    ),
+    "tools/check-report.sh": (
+        "code|review|research|prepare|triage",
+        'triage)   sections=( "### Summary" "### Plan" )',
+    ),
+}
 
 SKILL_PATH = "skills/single-session-workflow/SKILL.md"
 SKILL_ANCHORS = (
@@ -77,6 +95,21 @@ def main() -> int:
             failures.append(f"DRIFT          {rel}")
         else:
             print(f"OK             {rel}")
+
+    for rel, anchors in ADAPTED_FILES.items():
+        src = source / ".opencode" / rel
+        dst = dest / ".opencode" / rel
+        if not src.is_file():
+            failures.append(f"SOURCE MISSING {rel}")
+        elif not dst.is_file():
+            failures.append(f"DEST MISSING   {rel}")
+            continue
+        text = dst.read_text(encoding="utf-8", errors="replace")
+        missing = [a for a in anchors if a not in text]
+        if missing:
+            failures.append(f"ADAPTED ANCHOR MISSING {rel}: {', '.join(missing)}")
+        else:
+            print(f"ADAPTED (orchestrator triage) {rel}")
 
     skill = dest / SKILL_PATH
     if not skill.is_file():
