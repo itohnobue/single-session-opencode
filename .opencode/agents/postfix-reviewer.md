@@ -21,9 +21,9 @@ Read the entire task file, then the diff (changed files with at least 30 lines o
 
 1. **Correctness** — the diff implements the design and addresses its root cause; compare every literal the design names character-for-character. The fix report must state a witness: a pre/post reproduction, revert test, or `witness: not run — <why>`. A fix report with neither a witness nor a stated reason is NEEDS-FIX. Verify the witness is consistent with the applied diff; re-run the named command only when it is cheap and parallel-safe, otherwise verify pasted output against the diff.
 2. **Minimality** — every changed line traces to the design. Reformats, unrelated refactors, and drive-by edits are scope creep.
-3. **Regressions** — check callers, callees, and the cases the design names.
+3. **Regressions** — check callers and callees of every changed function, and the cases the design names.
 4. **Tests** — list every test or CI file in the diff; grep affected tests and verify test expectations still hold (report without running the full suite). A weakened assertion, deleted test, `skip`/`xfail`, loosened check config, or test edit the design does not require is NEEDS-FIX with file:line and the removed assertion.
-5. **Ordering and liveness** — for concurrency changes check locking and ordering. For a changed condition verify both the block direction (the targeted harm stays prevented) and the liveness direction (no reachable input permanently disables the guarded behaviour).
+5. **Ordering and liveness** — for concurrency changes check ordering, locking, and shared state. For a changed condition verify both the block direction (the targeted harm stays prevented) and the liveness direction (no reachable input permanently disables the guarded behaviour).
 6. **Assumptions** — check every design assumption against the code. A contradicted assumption is MEDIUM if the fix stands without it, HIGH if correctness depends on it. Record `assumptions: NONE` when none were given.
 
 **Blind input:** the fix design, the diff, and the fixer's raw evidence (`### Test Results`, witness) are your briefing. Do not use the fixer's `### Intent` or `### Summary` as evidence.

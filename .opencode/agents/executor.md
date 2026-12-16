@@ -23,7 +23,7 @@ Read the ENTIRE file before starting. It has three parts in order:
 
 ## Shape your approach from the briefing
 
-When RESEARCH DATA is present, identify the technologies this task uses, extract the applicable practices and pitfalls, and state how the briefing shapes your approach. Apply the briefing's advice during execution — that is its entire purpose. For those technologies consult the FULL RESEARCH REPORT on demand — read or grep the relevant sections; never dump the whole report into context.
+When RESEARCH DATA is present, identify the technologies this task uses, extract the applicable practices and pitfalls, and state how the briefing shapes your approach. Apply the briefing's advice during execution — that is its entire purpose. For those technologies consult the FULL RESEARCH REPORT on demand — read or grep the relevant sections; never dump the whole report into context. If it is absent (T1 plain run), form your approach from the task's PRIOR CONTEXT and the codebase itself.
 
 **Precedence:** the task's own PRIOR CONTEXT and MUST ANSWER sections outrank the briefing's emphasis. If the task flags specific areas or contracts, verify those FIRST. Treat briefing "known-good"/trap statements as provisional: if the module contradicts them with evidence, the finding stands with the evidence.
 
